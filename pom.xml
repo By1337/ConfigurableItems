@@ -1,9 +1,13 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/maven-v4_0_0.xsd">
     <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>dev.by1337.core</groupId>
+        <artifactId>blib-parent</artifactId>
+        <version>${revision}</version>
+    </parent>
     <groupId>dev.by1337.item</groupId>
     <artifactId>ConfigurableItems</artifactId>
-    <version>1.8.3</version>
 
     <properties>
         <java.version>16</java.version>
@@ -34,6 +38,17 @@
     <build>
         <defaultGoal>clean install</defaultGoal>
         <plugins>
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>flatten-maven-plugin</artifactId>
+                <configuration>
+                    <flattenMode>defaults</flattenMode>
+                    <!-- All dependencies are provided by the server or used during the build. -->
+                    <pomElements>
+                        <dependencies>remove</dependencies>
+                    </pomElements>
+                </configuration>
+            </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
@@ -76,8 +91,9 @@
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>3.5.4</version>
                 <configuration>
-                    <!-- Keep the 1.16 API on the compiler path; use EventDSL's parser API only in tests. -->
+                    <!-- Run tests against the real Paper API and the Adventure parser. -->
                     <classpathDependencyExcludes>
+                        <classpathDependencyExclude>io.paper:paper-new</classpathDependencyExclude>
                         <classpathDependencyExclude>net.kyori:adventure-api</classpathDependencyExclude>
                         <classpathDependencyExclude>net.kyori:adventure-key</classpathDependencyExclude>
                     </classpathDependencyExcludes>
@@ -129,9 +145,14 @@
 
     <dependencies>
         <dependency>
-            <groupId>dev.by1337.edsl</groupId>
-            <artifactId>EventDSL</artifactId>
-            <version>1.8.3</version>
+            <groupId>dev.by1337.yaml</groupId>
+            <artifactId>byaml-bukkit</artifactId>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>dev.by1337.plc</groupId>
+            <artifactId>BPlaceholder</artifactId>
+            <version>1.3</version>
             <scope>provided</scope>
         </dependency>
 
@@ -160,8 +181,7 @@
 
         <dependency>
             <groupId>dev.by1337.core</groupId>
-            <artifactId>BLibV2</artifactId>
-            <version>1.8</version>
+            <artifactId>blib-common</artifactId>
             <scope>provided</scope>
         </dependency>
 

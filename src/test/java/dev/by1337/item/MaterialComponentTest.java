@@ -2,6 +2,7 @@ package dev.by1337.item;
 
 import com.google.common.cache.Cache;
 import dev.by1337.item.component.impl.MaterialComponent;
+import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
 import org.junit.jupiter.api.Test;
 
@@ -20,8 +21,14 @@ class MaterialComponentTest {
     void dynamicRegistryLookupReevaluatesPlaceholdersInsteadOfCachingFirstMiss() {
         var material = new MaterialComponent("%bthemes_gui_material_1%");
         AtomicInteger calls = new AtomicInteger();
-        assertNull(material.fromGlobalRegistry(s -> { calls.incrementAndGet(); return "stone"; }));
-        assertNull(material.fromGlobalRegistry(s -> { calls.incrementAndGet(); return "dirt"; }));
+        assertNull(material.fromGlobalRegistry(s -> {
+            calls.incrementAndGet();
+            return "stone";
+        }));
+        assertNull(material.fromGlobalRegistry(s -> {
+            calls.incrementAndGet();
+            return "dirt";
+        }));
         assertEquals(2, calls.get());
         assertFalse(material.isFinal());
     }
@@ -34,8 +41,8 @@ class MaterialComponentTest {
         Cache<String, ItemStack> templates = (Cache<String, ItemStack>) field.get(null);
         String first = "test-template-first";
         String second = "test-template-second";
-        templates.put(first, new TestStack(1));
-        templates.put(second, new TestStack(2));
+        templates.put(first, new ItemStack(Material.STONE, 1));
+        templates.put(second, new ItemStack(Material.DIRT, 2));
         try {
             var material = new MaterialComponent("{material}");
             ItemStack rendered = material.create(s -> first);
@@ -47,13 +54,5 @@ class MaterialComponentTest {
             templates.invalidate(first);
             templates.invalidate(second);
         }
-    }
-
-    private static class TestStack extends ItemStack {
-        private int count;
-        TestStack(int count) { this.count = count; }
-        @Override public int getAmount() { return count; }
-        @Override public void setAmount(int amount) { count = amount; }
-        @Override public TestStack clone() { return new TestStack(count); }
     }
 }

@@ -22,6 +22,10 @@ import java.util.concurrent.atomic.AtomicReference;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ItemTextRendererTest {
+    static {
+        BukkitVersionFixture.initialize();
+    }
+
     @AfterEach
     void reset() {
         Themes.setSelector(null);
@@ -56,7 +60,9 @@ class ItemTextRendererTest {
     void cachedTranslatableIsRenderedPerLocaleWithoutPollutingCache() {
         Translator translator = new Translator() {
             @Override
-            public Key name() { return Key.key("test", "item-display"); }
+            public Key name() {
+                return Key.key("test", "item-display");
+            }
 
             @Override
             public MessageFormat translate(String key, Locale locale) {

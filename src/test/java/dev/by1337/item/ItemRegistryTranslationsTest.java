@@ -19,6 +19,10 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ItemRegistryTranslationsTest {
+    static {
+        BukkitVersionFixture.initialize();
+    }
+
     private static final YamlDecoder<ItemModelHolder> ITEM = ItemModel.DECODER.map(model -> () -> model);
 
     @AfterEach
@@ -62,8 +66,7 @@ class ItemRegistryTranslationsTest {
     void failedDecodeDoesNotPublishPartialTranslations() {
         ItemRegistry.decoder("failed_items", ITEM, true).decode(YamlValue.wrap(Map.of(
                 "sword", Map.of("name", "kept")))).getOrThrow();
-        YamlDecoder<ItemModelHolder> invalid = (ctx, value) ->
-                "sword".equals(ctx.getFromKey()) ? DataResult.error("bad item") : ITEM.decode(ctx, value);
+        YamlDecoder<ItemModelHolder> invalid = (ctx, value) -> "sword".equals(ctx.getFromKey()) ? DataResult.error("bad item") : ITEM.decode(ctx, value);
         var failed = ItemRegistry.decoder("failed_items", invalid, true).decode(
                 YamlValue.wrap(Map.of("sword", Map.of(), "partial", Map.of("name", "unpublished"))));
         assertTrue(failed.hasError());

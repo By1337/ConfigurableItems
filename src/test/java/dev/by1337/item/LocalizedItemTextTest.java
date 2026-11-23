@@ -22,6 +22,10 @@ import java.util.concurrent.atomic.AtomicReference;
 import static org.junit.jupiter.api.Assertions.*;
 
 class LocalizedItemTextTest {
+    static {
+        BukkitVersionFixture.initialize();
+    }
+
     private static final Locale RU = new Locale("ru", "RU");
     private static final YamlDecoder<ItemModelHolder> ITEM = ItemModel.DECODER.map(model -> () -> model);
 
@@ -57,7 +61,8 @@ class LocalizedItemTextTest {
         var registry = ItemRegistry.decoder("localized_items", ITEM, true).decode(YamlValue.wrap(Map.of(
                 "sword", Map.of("name", "fallback", "name-ru_RU", "{theme} RU", "name-en_US", "{theme} EN",
                         "lore", List.of("base 0", "base 1"), "lore-en_US", List.of("EN 0"),
-                        "lore-ru_RU", List.of("RU 0", "RU 1", "RU 2"))))).getOrThrow();
+                        "lore-ru_RU", List.of("RU 0", "RU 1", "RU 2")))))
+                .getOrThrow();
         var model = registry.byId("sword").itemModel();
         var name = ((RawTextComponentLike) model.get(ItemComponents.NAME)).asFormated().component();
         assertEquals(Component.translatable("localized_items.sword.name"), name);
