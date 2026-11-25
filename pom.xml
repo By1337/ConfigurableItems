@@ -1,15 +1,13 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/maven-v4_0_0.xsd">
     <modelVersion>4.0.0</modelVersion>
-    <parent>
-        <groupId>dev.by1337.core</groupId>
-        <artifactId>blib-parent</artifactId>
-        <version>${revision}</version>
-    </parent>
     <groupId>dev.by1337.item</groupId>
     <artifactId>ConfigurableItems</artifactId>
+    <version>${revision}</version>
 
     <properties>
+        <revision>1.8.4-SNAPSHOT</revision>
+        <blib.version>1.11.0-SNAPSHOT</blib.version>
         <java.version>16</java.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
@@ -41,13 +39,32 @@
             <plugin>
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>flatten-maven-plugin</artifactId>
+                <version>1.6.0</version>
                 <configuration>
+                    <updatePomFile>true</updatePomFile>
                     <flattenMode>defaults</flattenMode>
                     <!-- All dependencies are provided by the server or used during the build. -->
                     <pomElements>
                         <dependencies>remove</dependencies>
+                        <profiles>remove</profiles>
                     </pomElements>
                 </configuration>
+                <executions>
+                    <execution>
+                        <id>flatten</id>
+                        <phase>process-resources</phase>
+                        <goals>
+                            <goal>flatten</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>flatten-clean</id>
+                        <phase>clean</phase>
+                        <goals>
+                            <goal>clean</goal>
+                        </goals>
+                    </execution>
+                </executions>
             </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
@@ -94,6 +111,7 @@
                     <!-- Run tests against the real Paper API and the Adventure parser. -->
                     <classpathDependencyExcludes>
                         <classpathDependencyExclude>io.paper:paper-new</classpathDependencyExclude>
+                        <classpathDependencyExclude>io.papermc.paper:paper-api</classpathDependencyExclude>
                         <classpathDependencyExclude>net.kyori:adventure-api</classpathDependencyExclude>
                         <classpathDependencyExclude>net.kyori:adventure-key</classpathDependencyExclude>
                     </classpathDependencyExcludes>
@@ -138,6 +156,13 @@
             <url>https://repo.by1337.space/repository/maven-releases/</url>
         </repository>
         <repository>
+            <id>by1337.repo.2</id>
+            <url>https://repo.by1337.space/repository/maven-snapshots/</url>
+            <releases>
+                <enabled>false</enabled>
+            </releases>
+        </repository>
+        <repository>
             <id>jitpack.io</id>
             <url>https://jitpack.io</url>
         </repository>
@@ -147,6 +172,7 @@
         <dependency>
             <groupId>dev.by1337.yaml</groupId>
             <artifactId>byaml-bukkit</artifactId>
+            <version>${blib.version}</version>
             <scope>provided</scope>
         </dependency>
         <dependency>
@@ -182,6 +208,7 @@
         <dependency>
             <groupId>dev.by1337.core</groupId>
             <artifactId>blib-common</artifactId>
+            <version>${blib.version}</version>
             <scope>provided</scope>
         </dependency>
 
@@ -234,4 +261,40 @@
             </exclusions>
         </dependency>
     </dependencies>
+
+    <profiles>
+        <profile>
+            <id>super-blib-reactor</id>
+            <activation>
+                <property>
+                    <name>super-blib.reactor</name>
+                    <value>true</value>
+                </property>
+            </activation>
+            <properties>
+                <blib.version>${revision}</blib.version>
+            </properties>
+        </profile>
+        <profile>
+            <id>paper-overlay-types</id>
+            <activation>
+                <jdk>[22,)</jdk>
+            </activation>
+            <dependencies>
+                <!-- The Paper overlay references types outside the classes included in libs/result.jar. -->
+                <dependency>
+                    <groupId>io.papermc.paper</groupId>
+                    <artifactId>paper-api</artifactId>
+                    <version>1.21.4-R0.1-SNAPSHOT</version>
+                    <scope>provided</scope>
+                    <exclusions>
+                        <exclusion>
+                            <groupId>*</groupId>
+                            <artifactId>*</artifactId>
+                        </exclusion>
+                    </exclusions>
+                </dependency>
+            </dependencies>
+        </profile>
+    </profiles>
 </project>
