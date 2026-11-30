@@ -31,7 +31,7 @@ public class ItemRegistry<T extends ItemModelHolder> implements Iterable<T> {
      * The registry owns the translation prefix space and replaces it on each successful decode.
      */
     public static <T extends ItemModelHolder> YamlDecoder<ItemRegistry<T>> decoder(
-            String space, YamlDecoder<T> decoder, boolean translateText) {
+        String space, YamlDecoder<T> decoder, boolean translateText) {
         if (!translateText) return decoder(space, decoder);
         var itemsDecoder = YamlDecoder.mapOf(YamlDecoder.STRING, decoder);
         return (ctx, yaml) -> {
@@ -39,8 +39,7 @@ public class ItemRegistry<T extends ItemModelHolder> implements Iterable<T> {
             if (items.hasError() || !items.hasResult()) return DataResult.error(items.errorOrDefault("Failed to decode registry items"));
             var registry = new ItemRegistry<T>(space, items.getOrThrow());
             Map<String, ComponentLike> translations = new HashMap<>();
-            items.getOrThrow().forEach((id, item) ->
-                    item.itemModel().registerTranslations(space + "." + id, translations));
+            items.getOrThrow().forEach((id, item) -> item.itemModel().registerTranslations(space + "." + id, translations));
             LangTranslator.registerTranslations(space, translations);
             return DataResult.success(registry);
         };
@@ -48,7 +47,7 @@ public class ItemRegistry<T extends ItemModelHolder> implements Iterable<T> {
 
     public static final @NotNull NamespacedKey REGISTRY_KEY = Objects.requireNonNull(NamespacedKey.fromString("registry:type"));
 
-    private final Map<String, T> idToItem = new HashMap<>();
+    private final Map<String, T> idToItem = Collections.synchronizedMap(new HashMap<>());
     private final Map<String, ItemStack> idToItemStack = new HashMap<>();
     private final Map<T, String> itemToId = new IdentityHashMap<>();
     private final String space;
@@ -156,6 +155,10 @@ public class ItemRegistry<T extends ItemModelHolder> implements Iterable<T> {
 
     public String space() {
         return space;
+    }
+
+    NamespacedKey itemKey() {
+        return key;
     }
 
     public void setNbtRemapper(Function<PersistentDataContainer, @Nullable String> nbtRemapper) {
