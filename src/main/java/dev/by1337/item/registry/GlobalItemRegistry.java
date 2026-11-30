@@ -12,20 +12,26 @@ import java.util.*;
 import java.util.function.Function;
 
 public class GlobalItemRegistry {
-    private static final Map<String, ItemRegistry<?>> REGISTRIES = Collections.synchronizedMap(new HashMap<>());
+    // Registration is infrequent. Readers only access the last published snapshot.
+    private static volatile Map<String, ItemRegistry<?>> registries = Collections.emptyMap();
 
-    public static <T extends ItemModelHolder> void register(@NotNull ItemRegistry<T> registry) {
-        REGISTRIES.put(registry.space(), registry);
+    public static synchronized <T extends ItemModelHolder> void register(@NotNull ItemRegistry<T> registry) {
+        var next = new HashMap<>(registries);
+        next.put(registry.space(), registry);
+        registries = Collections.unmodifiableMap(next);
     }
 
     /** Removes this registry only if it still owns its space. */
-    public static void unregister(@NotNull ItemRegistry<?> registry) {
-        REGISTRIES.remove(registry.space(), registry);
+    public static synchronized void unregister(@NotNull ItemRegistry<?> registry) {
+        if (registries.get(registry.space()) != registry) return;
+        var next = new HashMap<>(registries);
+        next.remove(registry.space());
+        registries = Collections.unmodifiableMap(next);
     }
 
     @Nullable
     public static <T extends ItemModelHolder> ItemRegistry<T> get(String space) {
-        return (ItemRegistry<T>) REGISTRIES.get(space);
+        return (ItemRegistry<T>) registries.get(space);
     }
 
     public static @Nullable String getIdByItem(@Nullable ItemStack item) {
@@ -59,7 +65,7 @@ public class GlobalItemRegistry {
 
     private static @Nullable ItemModelHolder resolveTaggedItem(Function<NamespacedKey, String> getTag) {
         try {
-            var registry = REGISTRIES.get(getTag.apply(ItemRegistry.REGISTRY_KEY));
+            var registry = registries.get(getTag.apply(ItemRegistry.REGISTRY_KEY));
             return registry == null ? null : registry.byId(getTag.apply(registry.itemKey()));
         } catch (IllegalArgumentException invalidTag) {
             // Bukkit throws when a tag exists with a different primitive type.
@@ -71,7 +77,7 @@ public class GlobalItemRegistry {
         var split = fullId.split(":", 2);
         if (split.length != 2) return null;
 
-        var registry = REGISTRIES.get(split[0]);
+        var registry = registries.get(split[0]);
         if (registry == null) return null;
 
         var v = registry.byId(split[1]);
@@ -83,7 +89,7 @@ public class GlobalItemRegistry {
         var split = fullId.split(":", 2);
         if (split.length != 2) return null;
 
-        ItemRegistry<T> registry = (ItemRegistry<T>) REGISTRIES.get(split[0]);
+        ItemRegistry<T> registry = (ItemRegistry<T>) registries.get(split[0]);
         if (registry == null) return null;
 
         T v = registry.byId(split[1]);
@@ -92,14 +98,16 @@ public class GlobalItemRegistry {
     }
 
     public static int size() {
-        return REGISTRIES.size();
+        return registries.size();
     }
 
+    /** Returns the namespaces in the current snapshot. */
     public static Set<String> keySet() {
-        return Collections.unmodifiableSet(REGISTRIES.keySet());
+        return registries.keySet();
     }
 
+    /** Returns the registries in the current snapshot. */
     public static Collection<ItemRegistry<?>> values() {
-        return Collections.unmodifiableCollection(REGISTRIES.values());
+        return registries.values();
     }
 }

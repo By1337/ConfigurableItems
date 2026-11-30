@@ -16,6 +16,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.stream.Stream;
 
@@ -47,7 +48,7 @@ public class ItemRegistry<T extends ItemModelHolder> implements Iterable<T> {
 
     public static final @NotNull NamespacedKey REGISTRY_KEY = Objects.requireNonNull(NamespacedKey.fromString("registry:type"));
 
-    private final Map<String, T> idToItem = Collections.synchronizedMap(new HashMap<>());
+    private final Map<String, T> idToItem = new ConcurrentHashMap<>();
     private final Map<String, ItemStack> idToItemStack = new HashMap<>();
     private final Map<T, String> itemToId = new IdentityHashMap<>();
     private final String space;
@@ -68,7 +69,7 @@ public class ItemRegistry<T extends ItemModelHolder> implements Iterable<T> {
     }
 
     @CanIgnoreReturnValue
-    public T register(final String name, T value) {
+    public synchronized T register(final String name, T value) {
         if (idToItem.containsKey(name)) {
             throw new IllegalStateException(name + " is already registered.");
         }
@@ -147,7 +148,7 @@ public class ItemRegistry<T extends ItemModelHolder> implements Iterable<T> {
         return Collections.unmodifiableSet(idToItem.keySet());
     }
 
-    public void clear() {
+    public synchronized void clear() {
         idToItem.clear();
         itemToId.clear();
         idToItemStack.clear();
